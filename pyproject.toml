@@ -11,7 +11,6 @@ classifiers = [
     'Operating System :: Microsoft :: Windows',
     'Operating System :: POSIX :: Linux',
     'Programming Language :: Python :: 3',
-    'Programming Language :: Python :: 3.10',
     'Programming Language :: Python :: 3.11',
     'Programming Language :: Python :: 3.12',
     'Programming Language :: Python :: 3.13',
@@ -32,14 +31,14 @@ dynamic = [
     'version',
 ]
 
-requires-python = '>=3.10'
+requires-python = '>=3.11'
 dependencies = []
 
 [project.optional-dependencies]
-granian = ['granian~=2.6']
+granian = ['granian~=3.0']
 orjson = ['orjson~=3.10']
 rapidjson = ['python-rapidjson~=1.20']
-reload = ['granian[reload]~=2.1']
+reload = ['granian[reload]~=3.0']
 
 all = ['emmett-core[rapidjson,reload]']
 

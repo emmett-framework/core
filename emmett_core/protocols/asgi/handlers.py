@@ -140,7 +140,7 @@ class HTTPHandler(RequestHandler):
             return
         try:
             await asyncio.wait_for(coro, self.app.config.response_timeout)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             self.app.log.warn(f"Timeout sending response: ({scope['emt.path']})")
 
     @cachedprop

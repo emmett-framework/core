@@ -20,7 +20,7 @@ class BodyWrapper:
     async def _await_with_timeout(self):
         try:
             rv = await asyncio.wait_for(self.proto(), timeout=self.timeout)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             raise HTTPBytesResponse(408, b"Request timeout")
         return rv
 
