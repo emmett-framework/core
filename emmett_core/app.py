@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 import sys
 from collections.abc import Awaitable, Callable
@@ -471,8 +472,8 @@ class App:
     def __rsgi__(self, scope, protocol):
         return self._rsgi_handlers[scope.proto](scope, protocol)
 
-    def __rsgi_init__(self, loop):
-        self.send_signal(Signals.after_loop, loop=loop)
+    def __rsgi_init__(self):
+        self.send_signal(Signals.after_loop, loop=asyncio.get_event_loop())
 
     def module(
         self,

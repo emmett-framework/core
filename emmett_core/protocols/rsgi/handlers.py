@@ -8,7 +8,7 @@ from collections.abc import Awaitable, Callable
 from ...ctx import RequestContext, WSContext
 from ...http.response import HTTPFileResponse, HTTPResponse, HTTPStringResponse
 from ...utils import cachedprop
-from .helpers import WSTransport, noop_response
+from .helpers import WS_CLOSE_ERROR, WSTransport, noop_response
 from .wrappers import Request, Response, Websocket
 
 
@@ -193,7 +193,7 @@ class WSHandler(RequestHandler):
         await transport.accepted.wait()
         try:
             while True:
-                msg = await transport.transport.receive()
+                msg = await transport.reader.read()
                 # if msg.kind == WebsocketMessageType.close:
                 if msg.kind == 0:
                     transport.interrupted = True
@@ -223,14 +223,18 @@ class WSHandler(RequestHandler):
             await self.router.dispatch(ctx.websocket)
         except HTTPResponse as http:
             transport.status = http.status_code
+            transport.close_code = WS_CLOSE_ERROR
         except asyncio.CancelledError:
             if not transport.interrupted:
                 self.app.log.exception("Application exception:")
         except Exception:
             transport.status = 500
+            transport.close_code = WS_CLOSE_ERROR
             self.app.log.exception("Application exception:")
         finally:
             self.current._close_(ctx_token)
 
     def _close_connection(self, transport: WSTransport):
+        if transport.writer and not transport.interrupted:
+            transport.writer.close(transport.close_code)
         transport.protocol.close(transport.status)

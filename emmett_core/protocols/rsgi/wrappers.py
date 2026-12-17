@@ -99,7 +99,7 @@ class Websocket(RSGIIngressMixin, _Websocket):
         self.send = self._accept_and_send
 
     async def accept(self, headers: dict[str, str] | None = None, subprotocol: str | None = None):
-        if self._proto.transport:
+        if self._proto.writer:
             return
         await self._proto.init()
         self.receive = self._wrapped_receive
@@ -114,7 +114,7 @@ class Websocket(RSGIIngressMixin, _Websocket):
     async def _wrapped_send(self, data: Any):
         for method in self._flow_send:
             data = method(data)
-        trx = self._proto.transport.send_str if isinstance(data, str) else self._proto.transport.send_bytes
+        trx = self._proto.writer.write_str if isinstance(data, str) else self._proto.writer.write_bytes
         try:
             await trx(data)
         # except ProtocolClosed:

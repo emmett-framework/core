@@ -51,7 +51,7 @@ class HTTPResponse(Exception):
         await self._send_body(send)
 
     def rsgi(self, scope, protocol):
-        protocol.response_empty(self.status_code, list(self.rsgi_headers()))
+        protocol.write(self.status_code, list(self.rsgi_headers()))
 
 
 class HTTPBytesResponse(HTTPResponse):
@@ -69,7 +69,7 @@ class HTTPBytesResponse(HTTPResponse):
         await send({"type": "http.response.body", "body": self.body, "more_body": False})
 
     def rsgi(self, scope, protocol):
-        protocol.response_bytes(self.status_code, list(self.rsgi_headers()), self.body)
+        protocol.write_bytes(self.status_code, list(self.rsgi_headers()), self.body)
 
 
 class HTTPStringResponse(HTTPResponse):
@@ -91,7 +91,7 @@ class HTTPStringResponse(HTTPResponse):
         await send({"type": "http.response.body", "body": self.encoded_body, "more_body": False})
 
     def rsgi(self, scope, protocol):
-        protocol.response_str(self.status_code, list(self.rsgi_headers()), self.body)
+        protocol.write_str(self.status_code, list(self.rsgi_headers()), self.body)
 
 
 class HTTPRedirectResponse(HTTPResponse):
@@ -109,7 +109,7 @@ class HTTPFileResponse(HTTPResponse):
         cookies: dict[str, Any] = {},
         chunk_size: int = 4096,
     ):
-        super().__init__(status_code, headers=headers, cookies=cookies)
+        super().__init__(status_code, headers={**headers}, cookies=cookies)
         self.file_path = file_path
         self.chunk_size = chunk_size
 
@@ -231,20 +231,20 @@ class HTTPFileResponse(HTTPResponse):
             try:
                 ranges = self._parse_range_header(h_range, stat_data.st_size)
             except _RangeNotSatisfiable as exc:
-                return protocol.response_empty(416, [("content-range", f"bytes */{exc.max_size}")])
+                return protocol.write(416, [("content-range", f"bytes */{exc.max_size}")])
             except Exception:
-                return protocol.response_empty(400)
+                return protocol.write(400)
             # FIXME: support multiple ranges in RSGI
             range_start, range_end = ranges[0]
             self._headers["content-range"] = f"bytes {range_start}-{range_end - 1}/{stat_data.st_size}"
             self._headers["content-length"] = str(range_end - range_start)
             if empty_res:
-                return protocol.response_empty(206, list(self.rsgi_headers()))
-            return protocol.response_file_range(206, list(self.rsgi_headers()), self.file_path, range_start, range_end)
+                return protocol.write(206, list(self.rsgi_headers()))
+            return protocol.write_file_range(206, list(self.rsgi_headers()), self.file_path, range_start, range_end)
 
         if empty_res:
-            return protocol.response_empty(self.status_code, list(self.rsgi_headers()))
-        protocol.response_file(self.status_code, list(self.rsgi_headers()), self.file_path)
+            return protocol.write(self.status_code, list(self.rsgi_headers()))
+        protocol.write_file(self.status_code, list(self.rsgi_headers()), self.file_path)
 
 
 class HTTPIOResponse(HTTPResponse):
@@ -256,7 +256,7 @@ class HTTPIOResponse(HTTPResponse):
         cookies: dict[str, Any] = {},
         chunk_size: int = 4096,
     ):
-        super().__init__(status_code, headers=headers, cookies=cookies)
+        super().__init__(status_code, headers={**headers}, cookies=cookies)
         self.io_stream = io_stream
         self.chunk_size = chunk_size
 
@@ -283,7 +283,7 @@ class HTTPIOResponse(HTTPResponse):
             )
 
     def rsgi(self, scope, protocol):
-        protocol.response_bytes(self.status_code, list(self.rsgi_headers()), self.io_stream.read())
+        protocol.write_bytes(self.status_code, list(self.rsgi_headers()), self.io_stream.read())
 
 
 class HTTPIterResponse(HTTPResponse):
@@ -299,9 +299,13 @@ class HTTPIterResponse(HTTPResponse):
         await send({"type": "http.response.body", "body": b"", "more_body": False})
 
     async def rsgi(self, scope, protocol):
-        trx = protocol.response_stream(self.status_code, list(self.rsgi_headers()))
-        for chunk in self.iter:
-            await trx.send_bytes(chunk)
+        trx = protocol.writer(self.status_code, list(self.rsgi_headers()))
+        try:
+            for chunk in self.iter:
+                await trx.write_bytes(chunk)
+        except BaseException:
+            trx.abort()
+            raise
 
 
 class HTTPAsyncIterResponse(HTTPResponse):
@@ -321,6 +325,10 @@ class HTTPAsyncIterResponse(HTTPResponse):
         await send({"type": "http.response.body", "body": b"", "more_body": False})
 
     async def rsgi(self, scope, protocol):
-        trx = protocol.response_stream(self.status_code, list(self.rsgi_headers()))
-        async for chunk in self.iter:
-            await trx.send_bytes(chunk)
+        trx = protocol.writer(self.status_code, list(self.rsgi_headers()))
+        try:
+            async for chunk in self.iter:
+                await trx.write_bytes(chunk)
+        except BaseException:
+            trx.abort()
+            raise
