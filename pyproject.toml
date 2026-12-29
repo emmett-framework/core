@@ -37,7 +37,8 @@ dependencies = []
 
 [project.optional-dependencies]
 granian = ['granian~=3.0']
-orjson = ['orjson~=3.10']
+meteorjson = ['meteorjson~=3.13']
+orjson = ['meteorjson[orjson]~=3.13']
 rapidjson = ['python-rapidjson~=1.20']
 reload = ['granian[reload]~=3.0']
 

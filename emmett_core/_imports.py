@@ -1,7 +1,10 @@
 try:
-    import orjson
+    import meteorjson as orjson
 except ImportError:
-    orjson = None
+    try:
+        import orjson
+    except ImportError:
+        orjson = None
 try:
     import rapidjson
 except ImportError:
