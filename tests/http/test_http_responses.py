@@ -32,7 +32,7 @@ def rsgi_proto():
         def __init__(self, proto):
             self.proto = proto
 
-        async def send_bytes(self, data):
+        async def write_bytes(self, data):
             self.proto.data.write(data)
 
     class Proto:
@@ -41,7 +41,7 @@ def rsgi_proto():
             self.headers = []
             self.data = BytesIO()
 
-        def response_stream(self, code, headers):
+        def writer(self, code, headers):
             self.code = code
             self.headers = headers
             return Transport(self)

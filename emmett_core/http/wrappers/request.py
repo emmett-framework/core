@@ -20,8 +20,13 @@ from . import IngressWrapper
 from .helpers import FileStorage
 
 
+class RequestBodyError(Exception): ...
+
+
 class Request(IngressWrapper):
     __slots__ = ["_now", "method"]
+
+    BodyError = RequestBodyError
 
     method: str
 
@@ -104,7 +109,7 @@ class Request(IngressWrapper):
                     data.append(field.decode("utf8"))
         except MultiPartEncodingError:
             raise HTTPBytesResponse(400, b"Invalid encoding")
-        except (MultiPartParsingError, MultiPartStateError):
+        except (MultiPartParsingError, MultiPartStateError, RequestBodyError):
             raise HTTPBytesResponse(400, b"Invalid multipart data")
         except MultiPartExceedingSizeError:
             raise HTTPBytesResponse(413, b"Request entity too large")

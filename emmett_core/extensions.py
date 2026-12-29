@@ -1,16 +1,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from enum import Enum
+from enum import StrEnum
 from functools import wraps
 from typing import Any, TypeVar
 
 from .datastructures import sdict
 
 
-class Signals(str, Enum):
-    __str__ = lambda v: v.value
-
+class Signals(StrEnum):
     after_loop = "after_loop"
     after_route = "after_route"
     before_route = "before_route"

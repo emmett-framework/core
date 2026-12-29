@@ -237,11 +237,14 @@ class ClientHTTPStreamTransport:
     def __init__(self):
         self._data = BytesIO()
 
-    async def send_bytes(self, data: bytes):
+    async def write_bytes(self, data: bytes):
         self._data.write(data)
 
-    async def send_str(self, data: str):
+    async def write_str(self, data: str):
         self._data.write(data.encode("utf8"))
+
+    def abort(self):
+        return True
 
 
 class ClientHTTPProtocol:
@@ -251,48 +254,45 @@ class ClientHTTPProtocol:
         self.response_headers = []
         self.response_body = b""
         self.response_body_stream = None
-        self.consumed_input = False
-        self.input_step = 0
 
-    async def __call__(self):
-        self.consumed_input = True
+    async def read(self):
         return self.input
 
-    def __aiter__(self):
-        return self
+    async def reader(self):
+        for start in range(0, len(self.input), 4096):
+            yield self.input[start : start + 4096]
 
-    async def __anext__(self):
-        if self.consumed_input:
-            raise StopAsyncIteration
-        input_range = (4096 * self.input_step, 4096 * (self.input_step + 1))
-        ret = self.input[input_range[0] : input_range[1]]
-        if not ret:
-            self.consumed_input = True
-            raise StopAsyncIteration
-        self.input_step += 1
-        return ret
+    def watch(self):
+        return asyncio.get_running_loop().create_future()
 
-    def response_empty(self, status, headers):
+    def write(self, status, headers=[]):
         self.response_status = status
         self.response_headers = headers
 
-    def response_str(self, status, headers, body):
+    def write_str(self, status, headers, body):
         self.response_status = status
         self.response_headers = headers
         self.response_body = body.encode("utf8")
 
-    def response_bytes(self, status, headers, body):
+    def write_bytes(self, status, headers, body):
         self.response_status = status
         self.response_headers = headers
         self.response_body = body
 
-    def response_file(self, status, headers, file):
+    def write_file(self, status, headers, file):
         self.response_status = status
         self.response_headers = headers
         with open(file, "rb") as f:
             self.response_body = f.read()
 
-    def response_stream(self, status, headers):
+    def write_file_range(self, status, headers, file, start, end):
+        self.response_status = status
+        self.response_headers = headers
+        with open(file, "rb") as f:
+            f.seek(start)
+            self.response_body = f.read(end - start)
+
+    def writer(self, status, headers):
         self.response_status = status
         self.response_headers = headers
         self.response_body_stream = ClientHTTPStreamTransport()

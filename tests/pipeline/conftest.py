@@ -26,11 +26,11 @@ class App(_App):
         current.app = self
 
 
-class FakeWSTransport(sdict):
-    async def send_str(self, data):
+class FakeWSWriter(sdict):
+    async def write_str(self, data):
         self.current._send_storage.append(data)
 
-    async def send_bytes(self, data):
+    async def write_bytes(self, data):
         self.current._send_storage.append(data.decode("utf8"))
 
 
@@ -39,8 +39,8 @@ class FakeWSProtocol(sdict):
         pass
 
     async def init(self):
-        self.transport = FakeWSTransport(current=self.current)
-        return self.transport
+        self.writer = FakeWSWriter(current=self.current)
+        return self.writer
 
     async def receive(self):
         return sdict(data="{}")

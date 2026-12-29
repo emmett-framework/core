@@ -3,7 +3,7 @@ name: build
 on: workflow_dispatch
 
 env:
-  PY_ALL: 3.10 3.11 3.12 3.13 3.14 3.14t 3.15 3.15t pypy3.11
+  PY_ALL: 3.11 3.12 3.13 3.14 3.14t 3.15 3.15t pypy3.11
 
 jobs:
   wheels:
@@ -24,7 +24,7 @@ jobs:
             platform: linux
             target: i686
             runner: ubuntu-24.04
-            interpreter: 3.10 3.11 3.12 3.13 3.14 3.14t 3.15 3.15t
+            interpreter: 3.11 3.12 3.13 3.14 3.14t 3.15 3.15t
           - os: ubuntu
             platform: linux
             target: aarch64
@@ -33,7 +33,7 @@ jobs:
           - os: ubuntu
             platform: linux
             target: armv7
-            interpreter: 3.10 3.11 3.12 3.13 3.14 3.14t 3.15 3.15t
+            interpreter: 3.11 3.12 3.13 3.14 3.14t 3.15 3.15t
           - os: ubuntu
             platform: linux
             target: x86_64
@@ -80,7 +80,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         manylinux: [auto]
-        interpreter: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.14t", "3.15", "3.15t"]
+        interpreter: ["3.11", "3.12", "3.13", "3.14", "3.14t", "3.15", "3.15t"]
         include:
           - os: ubuntu-latest
             platform: linux
